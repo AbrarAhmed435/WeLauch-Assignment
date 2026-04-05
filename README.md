@@ -1,50 +1,47 @@
-#  ML Prediction Service — WeLaunch Assignment
+# 🏆 ML Prediction Service — WeLaunch Assignment
 
-##  Overview
+## 🚀 Overview
 
-This project implements an end-to-end machine learning system that predicts the probability of a home team (team_a) winning against an away team (team_b).
+This project implements an end-to-end machine learning system that predicts the probability of a home team (**team_a**) winning against an away team (**team_b**).
 
 The system includes:
 
 * Synthetic data pipeline
+* Real-world NBA dataset pipeline
 * Feature engineering
 * Model training and evaluation
 * FastAPI-based prediction service
 * News sentiment integration
 
-The goal was to prioritize clarity, correctness, and practical system design over model complexity.
+The goal is to prioritize **clarity, correctness, and practical system design** over model complexity.
 
 ---
 
-# 🧪 Synthetic Data Approach
+# 🧪 Approach 1: Synthetic Data
 
-##  Data
+## 📊 Data
 
-Since no dataset was provided directly, I generated a synthetic dataset following the schema described in the assignment.
+A synthetic dataset was generated based on the assignment schema.
 
-The dataset simulates realistic match outcomes where:
+It simulates realistic match behavior:
 
-* Team strength is based on win/loss history
-* Match outcomes are probabilistic (not deterministic)
-* Home team has a slight advantage
+* Team strength derived from win/loss history
+* Probabilistic outcomes
+* Built-in home advantage
 
 ---
 
-##  Feature Engineering
-
-Key features used:
+## 🔧 Feature Engineering
 
 * `team_a_winrate`
 * `team_b_winrate`
 * `winrate_diff` (primary signal)
 
-I focused on relative team strength rather than raw statistics, as match outcomes depend more on comparative performance.
-
 ---
 
 ## 🤖 Models
 
-### Baseline Model
+### Baseline
 
 * Logistic Regression
 
@@ -52,158 +49,128 @@ I focused on relative team strength rather than raw statistics, as match outcome
 
 * Gradient Boosting Classifier
 
-Justification:
-
-> Gradient boosting captures non-linear relationships and interactions better than linear models.
+> Gradient boosting captures non-linear relationships better than linear models.
 
 ---
 
-## 📊 Evaluation
+## 📈 Evaluation
 
 * Accuracy
 * Log Loss
 
 ### Split Strategy
 
-A **time-based split** was used:
-
-* Train on past matches
-* Test on future matches
-
-> This simulates real-world prediction and prevents data leakage.
+* Time-based split (past → train, future → test)
 
 ---
 
-## 🧪 Feature Experimentation
+## 🧪 Observations
 
-I experimented with additional features such as:
-
-* Total games played
-* Win rate ratios
-
-However, these did not improve performance because the synthetic data is primarily driven by win rate difference.
-
-> This highlights that adding features without new information can introduce noise.
+* Simple features were sufficient due to synthetic data design
+* Additional features did not improve performance
 
 ---
 
-## ⚠️ Data Leakage Consideration
+# 🏀 Approach 2: Real NBA Dataset
 
-Potential leakage sources:
+## 📊 Dataset
 
-* Using post-match statistics
-* Using season totals including future matches
+A public NBA dataset (via nba_api / Kaggle) was used.
 
-To prevent leakage:
+### Key columns:
 
-* Only pre-match features were used
-* Time-based splitting ensured no future information was included
+* `GAME_DATE_EST`
+* `HOME_TEAM_ID`
+* `VISITOR_TEAM_ID`
+* `HOME_TEAM_WINS`
+
+---
+
+## 🔄 Data Transformation
+
+Since raw data does not include pre-match stats:
+
+* Matches were sorted chronologically
+* Team histories (wins/losses) were tracked
+* Features were computed **before each match**
+
+Generated:
+
+* `team_a_wins_before`
+* `team_a_losses_before`
+* `team_b_wins_before`
+* `team_b_losses_before`
+
+---
+
+## 🔧 Features
+
+Same as synthetic:
+
+* Win rates
+* Win rate difference
+
+---
+
+## 📈 Evaluation
+
+| Model               | Accuracy | Log Loss |
+| ------------------- | -------- | -------- |
+| Logistic Regression | ~0.55    | ~0.69    |
+| Gradient Boosting   | ~0.55    | ~0.69    |
+
+---
+
+## 🧠 Key Observations
+
+* Performance is lower than synthetic data
+* Real-world data is noisy and complex
+* Limited features restrict model performance
+
+> Feature quality is the primary bottleneck rather than model complexity.
 
 ---
 
 # 🌐 API Design
 
-### Endpoint
+## Endpoint
 
-```id="v1y7h3"
+```bash
 POST /predict
 ```
 
-### Input
+---
+
+## Input
 
 * Team A (home)
 * Team B (away)
 * Optional news articles
 
-### Output
-
-* Multiple prediction cases (probabilities + metadata)
-
 ---
 
-## 🔍 Case-Based Predictions
+## Output
 
-The API returns multiple "cases" to represent different perspectives:
+Multiple prediction cases:
 
-* Baseline heuristic (home advantage)
-* Logistic regression prediction
-* Gradient boosting prediction
+* Baseline heuristic
+* Logistic regression
+* Gradient boosting
 * Optimistic scenario
 * Conservative scenario
 * Sentiment-adjusted prediction
 
-This design reflects uncertainty and provides richer insights rather than a single prediction.
+---
+
+## 📰 News Sentiment
+
+* Uses TextBlob
+* Extracts polarity (-1 to +1)
+* Adjusts model prediction
 
 ---
 
-## 📰 News Sentiment Integration
-
-News articles are analyzed using TextBlob to extract sentiment.
-
-Process:
-
-1. Extract article text
-2. Assign articles to teams via keyword matching
-3. Compute sentiment score (-1 to +1)
-4. Use sentiment difference to adjust prediction
-
-> This captures external factors such as team morale and media perception.
-
----
-
-## 🛠️ How to Run
-
-### 1. Create environment
-
-```id="r0t3bd"
-python -m venv synthetic
-source synthetic/bin/activate
-```
-
-### 2. Install dependencies
-
-```id="m6b4ke"
-pip install -r requirements.txt
-```
-
-### 3. Generate dataset
-
-```id="b3k6mn"
-python src/generate_data.py
-```
-
-### 4. Train model
-
-```id="r9z8ka"
-python src/train.py
-```
-
-### 5. Run API
-
-```id="n8f2vt"
-uvicorn app.main:app --reload
-```
-
-### 6. Test
-
-Open:
-
-```id="t5k1cj"
-http://127.0.0.1:8000/docs
-```
-
----
-
-## ⚠️ Assumptions
-
-* Team strength is approximated using historical win/loss data
-* Home team has a natural advantage
-* News sentiment is simplified
-
----
-## 🧪 Sample Input
-
-You can test the API using the following JSON payload:
+# 🧪 Sample Input
 
 ```json
 {
@@ -224,10 +191,7 @@ You can test the API using the following JSON payload:
         "text": "Lakers are in great form and their star player delivered an outstanding performance."
       },
       {
-        "text": "Warriors are struggling with injuries and poor defense in recent games."
-      },
-      {
-        "text": "Lakers coach praised the team's strong chemistry and confidence."
+        "text": "Warriors are struggling with injuries and poor defense."
       }
     ]
   }
@@ -241,41 +205,98 @@ You can test the API using the following JSON payload:
 ```json
 {
   "cases": [
-    {
-      "case": "baseline_home_advantage",
-      "team_a_win_prob": 0.6,
-      "team_b_win_prob": 0.4
-    },
-    {
-      "case": "logistic_regression",
-      "team_a_win_prob": 0.72,
-      "team_b_win_prob": 0.28
-    },
-    {
-      "case": "gradient_boosting",
-      "team_a_win_prob": 0.76,
-      "team_b_win_prob": 0.24
-    },
-    {
-      "case": "optimistic",
-      "team_a_win_prob": 0.81,
-      "team_b_win_prob": 0.19
-    },
-    {
-      "case": "conservative",
-      "team_a_win_prob": 0.71,
-      "team_b_win_prob": 0.29
-    },
-    {
-      "case": "with_sentiment",
-      "team_a_win_prob": 0.83,
-      "team_b_win_prob": 0.17
-    }
+    {"case": "baseline_home_advantage", "team_a_win_prob": 0.6},
+    {"case": "logistic_regression", "team_a_win_prob": 0.72},
+    {"case": "gradient_boosting", "team_a_win_prob": 0.76},
+    {"case": "optimistic", "team_a_win_prob": 0.81},
+    {"case": "conservative", "team_a_win_prob": 0.71},
+    {"case": "with_sentiment", "team_a_win_prob": 0.83}
   ]
 }
 ```
 
+---
 
-## 💡 Final Note
+# 🛠️ How to Run
 
-This project focuses on building a **simple, reliable, and explainable ML system**, aligning with the assignment’s emphasis on clarity and sound judgment.
+## 1. Clone repo
+
+```bash
+git clone git@github.com:AbrarAhmed435/WeLauch-Assignment.git
+cd WeLauch-Assignment
+```
+
+---
+
+## 2. Setup environment
+
+```bash
+python -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+```
+
+---
+
+## 🔹 Run Synthetic Pipeline
+
+```bash
+cd Synthetic
+python src/generate_data.py
+python src/train.py
+```
+
+---
+
+## 🔹 Run Real Dataset Pipeline
+
+```bash
+cd Real_NBA_Dataset
+python src/build_real_dataset.py
+python src/train.py
+```
+
+---
+
+## 🔹 Run API
+
+```bash
+uvicorn app.main:app --reload
+```
+
+Open:
+
+```
+http://127.0.0.1:8000/docs
+```
+
+---
+
+# ⚠️ Assumptions
+
+* Team strength approximated via win/loss history
+* Home team has advantage
+* Sentiment is simplified
+
+---
+
+# 🚧 Limitations
+
+* Limited feature set
+* No player-level data
+* Basic sentiment analysis
+
+---
+
+# 🚀 Future Improvements
+
+* Add player-level statistics
+* Include recent form (last N matches)
+* Use advanced models (XGBoost, DL)
+* Improve sentiment using transformers
+
+---
+
+# 💡 Final Note
+
+This project demonstrates a **complete ML system pipeline**, balancing simplicity, correctness, and real-world applicability.
