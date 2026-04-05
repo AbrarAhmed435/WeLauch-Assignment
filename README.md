@@ -58,6 +58,14 @@ It simulates realistic match behavior:
 * Accuracy
 * Log Loss
 
+
+| Model               | Accuracy | Log Loss |
+| ------------------- | -------- | -------- |
+| Logistic Regression | ~0.736    | ~0.543    |
+| Gradient Boosting   | ~0.726    | ~0.587   |
+
+---
+
 ### Split Strategy
 
 * Time-based split (past → train, future → test)
