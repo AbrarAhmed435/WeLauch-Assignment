@@ -5,7 +5,11 @@ from sklearn.metrics import accuracy_score, log_loss
 import joblib
 
 import sys
-sys.path.append('/home/abrar/Desktop/Abrar/WelauchAssignment/Synthetic/')
+# sys.path.append('/home/abrar/Desktop/Abrar/WelauchAssignment/Synthetic/')
+# from src.features import create_features
+
+
+sys.path.append(os.path.abspath("."))
 from src.features import create_features
 
 #Load data

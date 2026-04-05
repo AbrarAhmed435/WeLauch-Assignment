@@ -17,7 +17,9 @@ def predict(data: dict):
     team_a = data["team_a"]
     team_b = data["team_b"]
 
-    # Create dataframe
+    # ----------------------------
+    # 1. Create DataFrame
+    # ----------------------------
     df = pd.DataFrame([{
         "team_a_wins_before": team_a["wins"],
         "team_a_losses_before": team_a["losses"],
@@ -25,27 +27,58 @@ def predict(data: dict):
         "team_b_losses_before": team_b["losses"],
     }])
 
-    # Feature engineering
+    # ----------------------------
+    # 2. Feature Engineering
+    # ----------------------------
     df = create_features(df)
 
     features = ["team_a_winrate", "team_b_winrate", "winrate_diff"]
     X = df[features]
 
-    # CASE 1- Baseline heuristic
-    baseline_prob = 0.6  # simple home advantage
-
-    # CASE 2- Logistic Regression 
+    # ----------------------------
+    # 3. Model Predictions
+    # ----------------------------
     lr_prob = lr_model.predict_proba(X)[0][1]
-
-    # CASE 3- Gradient Boosting 
     gb_prob = gb_model.predict_proba(X)[0][1]
 
-    # CASE 4- Optimistic 
-    optimistic_prob = min(gb_prob + 0.05, 0.95)
+    # ----------------------------
+    # 4. Baseline Heuristic
+    # ----------------------------
+    baseline_prob = 0.6  # home advantage assumption
 
-    # CASE 5- Conservative
+    # ----------------------------
+    # 5. Variations (uncertainty)
+    # ----------------------------
+    optimistic_prob = min(gb_prob + 0.05, 0.95)
     conservative_prob = max(gb_prob - 0.05, 0.05)
 
+    # ----------------------------
+    # 6. Sentiment Processing
+    # ----------------------------
+    articles = data.get("newsContext", {}).get("recentArticles", [])
+
+    team_a_articles = []
+    team_b_articles = []
+
+    for article in articles:
+        text = article.get("text", "")
+        if team_a.get("name", "").lower() in text.lower():
+            team_a_articles.append(text)
+        elif team_b.get("name", "").lower() in text.lower():
+            team_b_articles.append(text)
+
+    team_a_sentiment = get_sentiment_score(team_a_articles)
+    team_b_sentiment = get_sentiment_score(team_b_articles)
+
+    sentiment_diff = team_a_sentiment - team_b_sentiment
+
+    # Adjust prediction using sentiment
+    sentiment_prob = gb_prob + 0.1 * sentiment_diff
+    sentiment_prob = max(min(sentiment_prob, 0.95), 0.05)
+
+    # ----------------------------
+    # 7. Final Response (5+ cases)
+    # ----------------------------
     return {
         "cases": [
             {
@@ -72,6 +105,11 @@ def predict(data: dict):
                 "case": "conservative",
                 "team_a_win_prob": float(conservative_prob),
                 "team_b_win_prob": float(1 - conservative_prob),
+            },
+            {
+                "case": "with_sentiment",
+                "team_a_win_prob": float(sentiment_prob),
+                "team_b_win_prob": float(1 - sentiment_prob),
             },
         ]
     }
